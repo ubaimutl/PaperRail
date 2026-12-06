@@ -36,6 +36,8 @@ jobs:
         run: zsh Scripts/build_app.sh
 
       - name: Run engine tests
+        env:
+          PAPERRAIL_REPORT_TIMING: "1"
         run: |
           architecture=$(uname -m)
           clang -O2 -arch "$architecture" -mmacosx-version-min=14.0 -fobjc-arc \

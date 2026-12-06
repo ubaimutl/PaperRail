@@ -22,3 +22,5 @@ git push origin v1.0.1
 [GitHub Actions](.github/workflows/release.yml) builds the universal app,
 runs the engine tests, verifies the DMG, and publishes it alongside its
 SHA-256 checksum. Releases are ad hoc signed.
+The hosted runner reports dispatch latency as a benchmark metric while still
+checking that every window write completes.

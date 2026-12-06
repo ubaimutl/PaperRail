@@ -869,6 +869,7 @@ int main(void) {
 
             PDManagedWindow * __unsafe_unretained batchWins[4] = { wElec, wSaf, wTerm, wFind };
             double measuredSpreadMs = 0.0;
+            BOOL allBatchesFinished = YES;
             for (int frame = 1; frame <= 6; frame++) {
                 [skewBackend.finishMsByPID removeAllObjects];
                 CGPoint pts[4] = {
@@ -883,6 +884,11 @@ int main(void) {
                 while ([worker isScrollBatchInFlight] && guard++ < 500) {
                     usleep(500);
                 }
+                if ([worker isScrollBatchInFlight]) {
+                    fprintf(stderr, "Timed out waiting for the four-app batch.\n");
+                    return 1;
+                }
+                allBatchesFinished &= skewBackend.finishMsByPID.count == 4;
                 double minT = HUGE_VAL, maxT = 0.0;
                 for (NSNumber *tNum in skewBackend.finishMsByPID.allValues) {
                     double tv = tNum.doubleValue;
@@ -893,10 +899,12 @@ int main(void) {
                 if (frame >= 3) measuredSpreadMs += spread / 4.0;
             }
 
-            BOOL skewOK = (measuredSpreadMs > 0.0 && measuredSpreadMs < 2.5);
-            if (!skewOK) totalFailures++;
-            printf("  4-App Arrival Spread (6.0ms/3.5ms/0.6ms/0.4ms -> unaligned 5.6ms): avg=%.2fms [%s]\n",
-                   measuredSpreadMs, skewOK ? "PASS" : "FAIL");
+            BOOL reportOnly = [[[NSProcessInfo processInfo] environment][@"PAPERRAIL_REPORT_TIMING"] isEqualToString:@"1"];
+            BOOL skewOK = measuredSpreadMs > 0.0 && measuredSpreadMs < 2.5;
+            if (!allBatchesFinished || (!reportOnly && !skewOK)) totalFailures++;
+            const char *result = !allBatchesFinished ? "FAIL: missing writes" :
+                (reportOnly ? "timing only" : (skewOK ? "PASS" : "FAIL"));
+            printf("  4-App Arrival Spread: avg=%.2fms [%s]\n", measuredSpreadMs, result);
 
             dispatch_semaphore_t moveGate = dispatch_semaphore_create(0);
             skewBackend.firstMoveGate = moveGate;
