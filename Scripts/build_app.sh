@@ -7,7 +7,8 @@ BUILD="$PD/build"
 MODULE_CACHE="${PAPERRAIL_MODULE_CACHE:-$BUILD/module-cache}"
 DIST="$PD/dist"
 APP="$DIST/PaperRail.app"
-DMG="$DIST/PaperRail-1.0.0-universal.dmg"
+version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PD/Resources/Info.plist")
+DMG="$DIST/PaperRail-$version-universal.dmg"
 
 if [[ ! -f "$LUA_SRC/lua.h" || ! -f "$LUA_SRC/lobjectivec_exceptions.m" ]]; then
     print -u2 "Lua sources are missing. Restore Vendor/Lua or set PAPERRAIL_LUA_SOURCE."
